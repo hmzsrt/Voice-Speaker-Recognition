@@ -1,4 +1,6 @@
-# Speaker Recognition System using MFCC and Cosine Similarity
+# Voice / Speaker
+# Recognition
+
 
 A desktop speaker-identification application built with Python. It records a short voice sample, extracts MFCC (Mel-Frequency Cepstral Coefficient) features, stores a numerical voice profile, and compares new recordings with enrolled profiles using cosine similarity.
 
