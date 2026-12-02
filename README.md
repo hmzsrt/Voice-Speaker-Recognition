@@ -1,66 +1,59 @@
-# Voice / Speaker
-# Recognition
+# Voice-Speaker-Recognition
 
+A Python desktop application for **speaker identification using voice biometrics**. The application records a short voice sample, extracts acoustic features, creates a numerical voiceprint, and compares it with enrolled speaker profiles using cosine similarity.
 
-A desktop speaker-identification application built with Python. It records a short voice sample, extracts MFCC (Mel-Frequency Cepstral Coefficient) features, stores a numerical voice profile, and compares new recordings with enrolled profiles using cosine similarity.
-
-> This repository implements the workflow and the 80% decision threshold described in the accompanying project presentation. It is an educational baseline, not a production-grade biometric authentication system.
+This README and the dependency list describe the implementation in `voicemeter.py`.
 
 ## Features
 
-- Record audio from the default microphone.
-- Enroll speakers and save their voice profiles locally.
-- Extract MFCC features with `librosa`.
-- Represent each recording as a fixed-length vector using the mean and standard deviation of its MFCCs.
-- Compare a new recording with stored profiles using cosine similarity.
-- Display the highest-scoring speaker or `Unknown Speaker`.
-- Configurable decision threshold (default: `0.80`).
-- Simple desktop interface built with Tkinter.
+- Record a 4-second voice sample through the default microphone.
+- Enroll a speaker using their name.
+- Extract a voiceprint using:
+  - 20 MFCC coefficients
+  - Mean and standard deviation of the MFCC coefficients
+  - Mean spectral centroid
+  - Mean spectral rolloff
+- Normalize the voiceprint to unit length.
+- Compare a new voiceprint against enrolled profiles using cosine similarity.
+- Accept the best match when its similarity score is **0.80 (80%) or higher**.
+- Display `Unknown Speaker` when the highest score is below the threshold.
+- Provide a graphical interface using Tkinter.
+- Run enrollment and identification tasks in background threads so the interface remains responsive.
 
-## How identification works
+## How it works
 
-1. Record a new voice sample.
-2. Extract MFCC features from the audio.
-3. Calculate a numerical voiceprint from the MFCC statistics.
-4. Compare the voiceprint with every stored profile using cosine similarity.
-5. Select the highest score.
-6. If the highest score is at least `0.80`, accept the match; otherwise return `Unknown Speaker`.
-
-The presentation uses these example results to explain the decision:
-- `0.92`: accepted
-- `0.80`: threshold
-- `0.61`: unknown
-
-The confidence percentage displayed by this application is `similarity score × 100`. It is a similarity-based score, **not a calibrated probability** that the identity is correct.
+1. **Record audio:** capture 4 seconds of mono audio at 22,050 Hz.
+2. **Extract features:** use Librosa to calculate 20 MFCC coefficients, spectral centroid, and spectral rolloff.
+3. **Build voiceprint:** calculate the mean and standard deviation of MFCCs, plus the mean centroid and rolloff values.
+4. **Normalize:** scale the combined feature vector to unit length.
+5. **Compare:** use cosine similarity to compare the new voiceprint with each enrolled speaker.
+6. **Make a decision:** accept the highest-scoring speaker if the score is at least 0.80; otherwise show `Unknown Speaker`.
 
 ## Project structure
 
 ```text
 speaker-recognition-mfcc/
-├── speaker_recognition/
-│   ├── __init__.py
-│   ├── audio.py
-│   ├── features.py
-│   ├── matcher.py
-│   ├── storage.py
-│   └── gui.py
-├── tests/
-│   └── test_features.py
-├── data/
-│   └── profiles.json        # created automatically
-├── .gitignore
-├── LICENSE
-├── main.py
+├── voicemeter.py
+├── README.md
 ├── requirements.txt
-└── README.md
+└── .gitignore
 ```
+
+If you keep the Python file under a different name, replace `voicemeter.py` in the run command below with your filename.
 
 ## Requirements
 
-- Python 3.10 or newer
+- Python 3.9 or newer
 - A working microphone
-- Windows, macOS, or Linux
-- Tkinter (usually included with standard Python installations; on some Linux distributions it must be installed separately)
+- Microphone access permission from your operating system
+
+Python packages:
+- NumPy
+- SoundDevice
+- Librosa
+- scikit-learn
+
+Tkinter is used for the graphical interface. It is included with many standard Python installations and is **not installed through `requirements.txt`**. On some Linux distributions, install the operating-system package for Tkinter separately (commonly `python3-tk`).
 
 ## Installation
 
@@ -71,7 +64,7 @@ git clone https://github.com/YOUR-USERNAME/speaker-recognition-mfcc.git
 cd speaker-recognition-mfcc
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Create a virtual environment
 
 **Windows (PowerShell):**
 ```powershell
@@ -92,74 +85,82 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-If `sounddevice` cannot find an audio device, install or configure the appropriate audio backend for your operating system and check microphone permissions.
-
 ## Run the application
 
 ```bash
-python main.py
+python voicemeter.py
 ```
 
-Enter a speaker name and choose **Enroll Speaker** to create a profile. Choose **Identify Speaker** to record a new sample and compare it with the saved profiles.
+The application window provides two main actions:
+
+- **Record & Enroll:** enter a speaker name and record their voice to create an in-memory profile.
+- **Record & Identify Me:** record a new sample and compare it with the profiles enrolled during the current run.
 
 ## Configuration
 
-The default settings are defined in `speaker_recognition/features.py` and `speaker_recognition/matcher.py`.
+The current values are defined directly in `voicemeter.py`.
 
-| Setting | Default | Description |
+| Setting | Value | Purpose |
 |---|---:|---|
 | Sample rate | 22,050 Hz | Audio sampling frequency |
-| Recording duration | 5 seconds | Length of each recording |
-| MFCC coefficients | 13 | Number of MFCC coefficients |
-| Frame length (`n_fft`) | 2048 samples | FFT window size |
-| Hop length | 512 samples | Samples between analysis frames |
-| Decision threshold | 0.80 | Minimum similarity score to accept a match |
+| Recording duration | 4 seconds | Length of each recording |
+| MFCC count | 20 | Number of MFCC coefficients |
+| Similarity threshold | 0.80 | Minimum score to accept a speaker match |
 
-The presentation specifies a sample rate of 22,050 Hz and describes framing, windowing, FFT, and MFCC extraction. The frame and hop values above are implementation defaults selected for this codebase.
+The script uses Librosa's default MFCC and spectral-feature parameters; it does not explicitly configure frame size or hop length.
 
-## Technologies
+## Technologies used
 
-- **Python** — application language
-- **SoundDevice** — microphone recording
-- **Librosa** — audio processing and MFCC extraction
-- **NumPy** — numerical arrays and feature statistics
-- **scikit-learn** — cosine similarity
-- **Tkinter / ttk** — graphical user interface
+| Technology | Role |
+|---|---|
+| Python | Main programming language |
+| Tkinter / ttk | Desktop graphical interface |
+| SoundDevice | Microphone audio recording |
+| Librosa | MFCC and spectral feature extraction |
+| NumPy | Numerical calculations and feature vectors |
+| scikit-learn | Cosine similarity comparison |
+| threading | Run recording and processing in background threads |
 
-SpeechBrain and PyAudioAnalysis are mentioned in the presentation as possible supporting libraries, but are not required by this baseline implementation.
+## Important limitations
 
-## Data and privacy
+- **Profiles are temporary:** enrolled speaker voiceprints are stored in a Python dictionary in memory. They are lost when the application closes. The current script does not save profiles to a file or database.
+- **Not a production biometric system:** MFCC summary features and a fixed cosine threshold are an educational baseline, not proof of identity.
+- **Similarity is not probability:** the percentage shown by the interface is the cosine similarity multiplied by 100. It is not a calibrated probability of correct identification.
+- **Recording conditions matter:** microphone quality, background noise, distance, speaking style, and room acoustics can affect results.
+- **No anti-spoofing:** the application does not detect replayed or synthetic voices and should not be used as secure authentication.
+- **Threshold needs evaluation:** the 0.80 threshold is the value implemented in the script. A real deployment would need representative test data to evaluate and tune it.
 
-Speaker profiles are saved locally in `data/profiles.json`. The file contains the speaker name and numerical feature vector, not the original recording. Do not commit real biometric profiles to a public repository. The included `.gitignore` excludes the generated data directory.
+## Privacy and consent
 
-Obtain informed consent before recording or enrolling anyone. Provide a way to delete profiles and protect any biometric data you retain.
-
-## Limitations
-
-- MFCC summary statistics are a simple baseline and may not uniquely identify a person.
-- Results can change with microphone quality, background noise, speaking style, language, and recording conditions.
-- The `0.80` threshold is the project threshold from the presentation; it should be evaluated and tuned using representative validation recordings before any real use.
-- A cosine similarity score is not a true identity probability.
-- This project does not include anti-spoofing or liveness detection, so it should not be used as secure authentication.
+Voiceprints are biometric information. Obtain informed consent before recording or enrolling anyone. The current implementation keeps voiceprints in memory while the program is running; do not extend it to persistent storage or share biometric data without appropriate safeguards and consent.
 
 ## Troubleshooting
 
-**No microphone is detected**
-- Check operating-system microphone permissions.
-- Confirm that the microphone works in another application.
-- Check the devices available to `sounddevice`:
+**No microphone input**
+- Check that the microphone is connected and selected as the default input device.
+- Allow microphone access in your operating-system privacy settings.
+- List available audio devices:
 
 ```bash
 python -c "import sounddevice as sd; print(sd.query_devices())"
 ```
 
-**Tkinter is missing on Linux**
-- Install your distribution's Tkinter package (often named `python3-tk`), then run the application again.
+**Tkinter import error**
+- Install the Tkinter package provided by your operating system. On Debian/Ubuntu-based Linux distributions, this is commonly:
 
-**Installation errors**
-- Use Python 3.10+ and install packages inside the activated virtual environment.
-- Upgrade pip and retry `pip install -r requirements.txt`.
+```bash
+sudo apt install python3-tk
+```
+
+**Package installation problems**
+- Confirm that your virtual environment is activated.
+- Use a supported Python version and upgrade pip:
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Choose and add a license file before publishing if you want others to reuse, modify, or distribute this project.
